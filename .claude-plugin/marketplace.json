@@ -25,6 +25,22 @@
         "subagents",
         "software-delivery"
       ]
+    },
+    {
+      "name": "banano",
+      "source": "./plugins/banano",
+      "description": "Generate and edit Nano Banana Pro images with the user's Gemini API key.",
+      "version": "0.1.0",
+      "author": {
+        "name": "chetan-metrum-ai"
+      },
+      "category": "productivity",
+      "tags": [
+        "gemini",
+        "image-generation",
+        "nano-banana",
+        "images"
+      ]
     }
   ]
 }
