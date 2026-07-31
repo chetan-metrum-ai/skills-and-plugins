@@ -40,23 +40,23 @@ When the user requests a different brand or no brand, respect their choice. Pass
 ## Quick Start
 
 ```bash
-uv run skills/nabapro/scripts/nabapro.py --help
+uv run plugins/banano/skills/nabapro/scripts/nabapro.py --help
 
 # Default: Metrum-branded image
-uv run skills/nabapro/scripts/nabapro.py \
+uv run plugins/banano/skills/nabapro/scripts/nabapro.py \
   --prompt "A hero image for a product launch page with a glowing red-to-blue gradient accent line." \
   --aspect-ratio 16:9 --image-size 4K \
   --output-dir ./nabapro-output --dry-run
 
 # No brand — fully custom look
-uv run skills/nabapro/scripts/nabapro.py \
+uv run plugins/banano/skills/nabapro/scripts/nabapro.py \
   --brand none \
   --prompt "A minimalist Apple-style product shot, white background..." \
   --aspect-ratio 16:9 --image-size 4K \
   --output-dir ./nabapro-output
 
 # Editing an existing image
-uv run skills/nabapro/scripts/nabapro.py \
+uv run plugins/banano/skills/nabapro/scripts/nabapro.py \
   --prompt "Overlay this logo on a tech dashboard background." \
   --image ./existing-design.png \
   --aspect-ratio 4:5 --image-size 2K \

@@ -10,23 +10,6 @@
   },
   "plugins": [
     {
-      "name": "opsboard-workflow",
-      "source": "./plugins/opsboard-workflow",
-      "description": "Dependency-aware GitHub issue delivery with subagent worktrees and durable OPSBOARD status.",
-      "version": "0.2.0",
-      "author": {
-        "name": "chetan-metrum-ai"
-      },
-      "category": "productivity",
-      "tags": [
-        "opsboard",
-        "worktrees",
-        "github-issues",
-        "subagents",
-        "software-delivery"
-      ]
-    },
-    {
       "name": "banano",
       "source": "./plugins/banano",
       "description": "Generate and edit Nano Banana Pro images with the user's Gemini API key.",
@@ -40,6 +23,53 @@
         "image-generation",
         "nano-banana",
         "images"
+      ]
+    },
+    {
+      "name": "narrated-video-production",
+      "source": "./plugins/narrated-video-production",
+      "description": "Produce approval-gated narrated product demos, tutorials, and launch videos.",
+      "version": "0.1.0",
+      "author": {
+        "name": "chetan-metrum-ai"
+      },
+      "category": "productivity",
+      "tags": [
+        "video",
+        "narration",
+        "storyboard"
+      ]
+    },
+    {
+      "name": "nvidia-setup",
+      "source": "./plugins/nvidia-setup",
+      "description": "Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu.",
+      "version": "0.1.0",
+      "author": {
+        "name": "chetan-metrum-ai"
+      },
+      "category": "productivity",
+      "tags": [
+        "nvidia",
+        "cuda",
+        "ubuntu",
+        "docker"
+      ]
+    },
+    {
+      "name": "tugduck",
+      "source": "./plugins/tugduck",
+      "description": "PM2-managed agile subagents configured in <project-root>/.tugduck/config.json.",
+      "version": "0.1.0",
+      "author": {
+        "name": "chetan-metrum-ai"
+      },
+      "category": "productivity",
+      "tags": [
+        "agile",
+        "subagents",
+        "wsh",
+        "software-development"
       ]
     }
   ]

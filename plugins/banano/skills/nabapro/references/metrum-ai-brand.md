@@ -45,19 +45,19 @@ The `--brand` flag (default `metrum`) automatically includes the bundled white l
 
 ```bash
 # Default — Metrum branded
-uv run skills/nabapro/scripts/nabapro.py \
+uv run plugins/banano/skills/nabapro/scripts/nabapro.py \
   --prompt "A cinematic product photo of a futuristic AI dashboard, dark background, red-to-blue gradient accents, technical grid overlay, Geist font text" \
   --aspect-ratio 16:9 --image-size 4K \
   --output-dir ./nabapro-output
 
 # Custom brand — pass your own logo as style reference
-uv run skills/nabapro/scripts/nabapro.py \
+uv run plugins/banano/skills/nabapro/scripts/nabapro.py \
   --brand /path/to/client-logo.png \
   --prompt "..." \
   --output-dir ./output
 
 # No brand — fully custom
-uv run skills/nabapro/scripts/nabapro.py \
+uv run plugins/banano/skills/nabapro/scripts/nabapro.py \
   --brand none \
   --prompt "..." \
   --output-dir ./output

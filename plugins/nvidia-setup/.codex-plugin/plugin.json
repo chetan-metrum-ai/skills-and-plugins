@@ -1,0 +1,22 @@
+{
+  "name": "nvidia-setup",
+  "version": "0.1.0",
+  "description": "Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu.",
+  "author": {
+    "name": "chetan-metrum-ai",
+    "url": "https://github.com/chetan-metrum-ai"
+  },
+  "homepage": "https://github.com/chetan-metrum-ai/skills-and-plugins/tree/main/plugins/nvidia-setup",
+  "repository": "https://github.com/chetan-metrum-ai/skills-and-plugins",
+  "keywords": ["nvidia", "cuda", "ubuntu", "docker"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "NVIDIA Setup",
+    "shortDescription": "Configure the NVIDIA software stack on Ubuntu.",
+    "longDescription": "Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu hosts.",
+    "developerName": "chetan-metrum-ai",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Write"],
+    "defaultPrompt": ["Use NVIDIA Setup to prepare this Ubuntu GPU server for CUDA workloads."]
+  }
+}

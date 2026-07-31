@@ -1,0 +1,32 @@
+{
+  "name": "banano",
+  "version": "0.1.0",
+  "description": "Generate and edit Nano Banana Pro images with the invoking user's Gemini API key.",
+  "author": {
+    "name": "chetan-metrum-ai",
+    "url": "https://github.com/chetan-metrum-ai"
+  },
+  "homepage": "https://github.com/chetan-metrum-ai/skills-and-plugins/tree/main/plugins/banano",
+  "repository": "https://github.com/chetan-metrum-ai/skills-and-plugins",
+  "keywords": [
+    "gemini",
+    "image-generation",
+    "nano-banana",
+    "images"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Banano",
+    "shortDescription": "Generate and edit Nano Banana Pro images with Gemini.",
+    "longDescription": "Generate and edit Nano Banana Pro images using the invoking user's Gemini API key.",
+    "developerName": "chetan-metrum-ai",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Use Banano to generate a product image from this prompt.",
+      "Use Banano to edit this reference image while preserving its layout."
+    ]
+  }
+}
