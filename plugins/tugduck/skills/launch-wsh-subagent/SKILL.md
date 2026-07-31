@@ -34,33 +34,71 @@ Never change the bind address, token, server name, or PM2 process settings.
 Never print, persist, or include token/API-key values in an agent task, chat,
 logs, or source files.
 
-## Launch workflow
+## Commands
 
-1. Confirm the task is scoped, independent, and safe to run in one workspace.
-   For parallel work, use a separate worktree or directory for every agent
-   that could edit the same files.
-2. Choose `codex`, `claude`, or `opencode`. The selected profile must be defined
-   in `agents` in the config; do not guess a binary or CLI flags.
-3. Preview the launch:
+Run all commands on the host that runs PM2 and WSH. Tugduck never prints the
+token or API keys.
 
-   ```bash
-   python3 plugins/tugduck/skills/launch-wsh-subagent/scripts/launch.py \
-     --project-root "$PWD" --agent codex --task "<scoped task>" --dry-run
-   ```
+### 1. Start the WSH server
 
-4. If Tugduck created the config, set its values and rerun. Otherwise launch
-   after reviewing the PM2 server/client commands, session name, working
-   directory, and agent profile:
+```bash
+python3 plugins/tugduck/skills/launch-wsh-subagent/scripts/launch.py \
+  start-server --project-root "$PWD"
+```
 
-   ```bash
-   python3 plugins/tugduck/skills/launch-wsh-subagent/scripts/launch.py \
-     --project-root "$PWD" --agent codex --task "<scoped task>"
-   ```
+The server is created only when its configured PM2 process is not already
+online, then Tugduck waits for `http://<listen-address>:<listen-port>/health`.
+For example, successful output is:
 
-5. Monitor the PM2 namespace and the returned WSH session. Use WSH's send →
-   wait → read loop; inspect prompts before granting approvals. Review the
-   session scrollback and diff before accepting its work. Stop/delete the PM2
-   client and destroy the WSH session when the work is done.
+```text
+WSH is running and healthy on 0.0.0.0:8000 under PM2 as tugduck-wsh-server.
+```
+
+### 2. Launch Codex through WSH
+
+Confirm the task is scoped and use a separate worktree or directory for each
+concurrently editing agent. Preview before starting it:
+
+```bash
+python3 plugins/tugduck/skills/launch-wsh-subagent/scripts/launch.py \
+  launch-codex --project-root "$PWD" --session-name "codex-auth-tests" \
+  --task "<scoped task>" --dry-run
+```
+
+Remove `--dry-run` to launch. This makes a PM2 client in the configured
+`tugduck` namespace and connects it to the configured WSH server. It starts the
+server first if required. To launch a configured `claude` or `opencode` profile,
+use `launch-agent --agent claude` or `launch-agent --agent opencode` with the
+same arguments.
+
+### 3. Show running PM2 subagents
+
+```bash
+python3 plugins/tugduck/skills/launch-wsh-subagent/scripts/launch.py \
+  status --project-root "$PWD"
+```
+
+This prints server health plus the PM2 process name, ID, PID, status, and
+restart count for every client in the configured namespace. It does not expose
+process environments or credentials.
+
+For an interactive human client on the same host, use WSH directly; this is not
+a subagent and is therefore not PM2-managed:
+
+```bash
+WSH_TOKEN="$(jq -r '.wsh.token' .tugduck/config.json)" \
+  wsh -L "$(jq -r '.wsh.server_name' .tugduck/config.json)" --name interactive-client
+```
+
+Attach again later with:
+
+```bash
+wsh -L "$(jq -r '.wsh.server_name' .tugduck/config.json)" attach interactive-client
+```
+
+Use WSH's send → wait → read loop; inspect prompts before granting approvals.
+Review the session scrollback and diff before accepting its work. Stop/delete
+the PM2 client and destroy the WSH session when the work is done.
 
 ## Guardrails
 
