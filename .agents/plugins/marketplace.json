@@ -5,10 +5,46 @@
   },
   "plugins": [
     {
-      "name": "opsboard-workflow",
+      "name": "banano",
       "source": {
         "source": "local",
-        "path": "./plugins/opsboard-workflow"
+        "path": "./plugins/banano"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "narrated-video-production",
+      "source": {
+        "source": "local",
+        "path": "./plugins/narrated-video-production"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "nvidia-setup",
+      "source": {
+        "source": "local",
+        "path": "./plugins/nvidia-setup"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "tugduck",
+      "source": {
+        "source": "local",
+        "path": "./plugins/tugduck"
       },
       "policy": {
         "installation": "AVAILABLE",

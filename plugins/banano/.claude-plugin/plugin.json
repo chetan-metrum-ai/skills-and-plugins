@@ -1,0 +1,11 @@
+{
+  "name": "banano",
+  "description": "Generate and edit Gemini Nano Banana Pro images using the invoking user's Gemini API key.",
+  "version": "0.1.0",
+  "author": {
+    "name": "chetan-metrum-ai",
+    "url": "https://github.com/chetan-metrum-ai"
+  },
+  "homepage": "https://github.com/chetan-metrum-ai/skills-and-plugins/tree/main/plugins/banano",
+  "defaultEnabled": false
+}
