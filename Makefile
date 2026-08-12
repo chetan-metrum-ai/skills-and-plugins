@@ -10,6 +10,12 @@ dist:
 		test -f "$$plugin_dir/.codex-plugin/plugin.json" || { echo "Missing Codex manifest in $$plugin_dir" >&2; exit 1; }; \
 		test -f "$$plugin_dir/.claude-plugin/plugin.json" || { echo "Missing Claude manifest in $$plugin_dir" >&2; exit 1; }; \
 		plugin_name="$${plugin_dir##*/}"; \
-		(cd plugins && zip -XqrFS "../dist/$$plugin_name.zip" "$$plugin_name"); \
+		rm -f "dist/$$plugin_name.zip"; \
+		(cd plugins && zip -Xqr "../dist/$$plugin_name.zip" "$$plugin_name" \
+			-x "*/node_modules/*" \
+			-x "*node_modules*" \
+			-x "*/.DS_Store" \
+			-x "*/__pycache__/*" \
+			-x "*.pyc"); \
 		echo "Packaged dist/$$plugin_name.zip"; \
 	done
