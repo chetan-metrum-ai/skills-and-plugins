@@ -28,8 +28,8 @@
     {
       "name": "narrated-video-production",
       "source": "./plugins/narrated-video-production",
-      "description": "Produce approval-gated narrated product demos, tutorials, and launch videos.",
-      "version": "0.1.0",
+      "description": "Produce approval-gated narrated product demos, tutorials, and launch videos with exact MathJax equation rendering.",
+      "version": "0.2.0",
       "author": {
         "name": "chetan-metrum-ai"
       },
@@ -37,7 +37,9 @@
       "tags": [
         "video",
         "narration",
-        "storyboard"
+        "storyboard",
+        "mathjax",
+        "equations"
       ]
     },
     {

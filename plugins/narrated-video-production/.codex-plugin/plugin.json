@@ -1,22 +1,22 @@
 {
   "name": "narrated-video-production",
-  "version": "0.1.0",
-  "description": "Produce approval-gated narrated product demos, tutorials, and launch videos.",
+  "version": "0.2.0",
+  "description": "Produce approval-gated narrated product demos, tutorials, and launch videos with exact MathJax equation rendering.",
   "author": {
     "name": "chetan-metrum-ai",
     "url": "https://github.com/chetan-metrum-ai"
   },
   "homepage": "https://github.com/chetan-metrum-ai/skills-and-plugins/tree/main/plugins/narrated-video-production",
   "repository": "https://github.com/chetan-metrum-ai/skills-and-plugins",
-  "keywords": ["video", "narration", "storyboard"],
+  "keywords": ["video", "narration", "storyboard", "mathjax", "equations"],
   "skills": "./skills/",
   "interface": {
     "displayName": "Narrated Video Production",
-    "shortDescription": "Produce approval-gated narrated videos.",
-    "longDescription": "Plan and produce narrated product demos, tutorials, launch videos, and training videos.",
+    "shortDescription": "Produce approval-gated narrated videos with exact MathJax equations.",
+    "longDescription": "Plan and produce narrated product demos, tutorials, launch videos, and training videos, including exact MathJax equation plates.",
     "developerName": "chetan-metrum-ai",
     "category": "Productivity",
     "capabilities": ["Interactive", "Write"],
-    "defaultPrompt": ["Use Narrated Video Production to plan a product launch video."]
+    "defaultPrompt": ["Use Narrated Video Production to plan a product launch video with exact equation renders where needed."]
   }
 }

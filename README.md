@@ -59,7 +59,7 @@ this repository already gitignores them.
 ## Plugins
 
 - `banano` — Generate and edit Nano Banana Pro images with Gemini.
-- `narrated-video-production` — Produce approval-gated narrated demos, tutorials, and launch videos.
+- `narrated-video-production` — Produce approval-gated narrated demos, tutorials, and launch videos with exact MathJax equation rendering.
 - `nvidia-setup` — Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu.
 - `tugduck` — Launch PM2-managed agile subagents. On first use in a project, it creates `<that-project>/.tugduck/config.json` for WSH, PM2, agent, and API-key settings; `TUGDUCK_CONFIG` can override this location.
 

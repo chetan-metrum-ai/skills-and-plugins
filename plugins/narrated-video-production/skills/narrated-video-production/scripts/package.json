@@ -1,0 +1,13 @@
+{
+  "name": "narrated-video-equation-render",
+  "private": true,
+  "type": "module",
+  "description": "Exact LaTeX equation rendering via MathJax for narrated-video-production.",
+  "bin": {
+    "render-equation": "./render_equation.mjs"
+  },
+  "dependencies": {
+    "mathjax-full": "^3.2.2",
+    "sharp": "^0.34.2"
+  }
+}
