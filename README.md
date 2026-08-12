@@ -45,11 +45,16 @@ listen address and port; no separate URL is needed.
 Create a ZIP for every plugin:
 
 ```bash
-make dist
+make all
+# or: make dist
 ```
 
 Archives are written to `dist/<plugin-name>.zip`. Each archive contains the
 complete plugin directory, including both Codex and Claude Code manifests.
+
+Banano and narrated-video-production resolve missing API keys from project
+`env.json` (see `env.json.example`). Keep real `env.json` files out of Git;
+this repository already gitignores them.
 
 ## Plugins
 

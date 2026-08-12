@@ -12,7 +12,7 @@ x-goog-api-key: $GEMINI_API_KEY
 Content-Type: application/json
 ```
 
-Use the `GEMINI_API_KEY` environment variable. Do not print it.
+Use the `GEMINI_API_KEY` environment variable, or the same key in project `env.json` (flat or under `environment`). Do not print it.
 
 Core request fields:
 

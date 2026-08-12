@@ -27,6 +27,37 @@ Keep text brief and legible: one clear idea per scene, a short headline only whe
 
 Apply the Metrum AI visual system by default. Read [`references/metrum-ai-brand.md`](references/metrum-ai-brand.md) before creating visuals. Use the official logo only (never recreate as text); apply the dark technical-interface composition, approved type roles, and red-to-blue gradient.
 
+## Credential handling
+
+When API keys or provider credentials are not already known from the user or the process environment, look them up in project `env.json` before asking the user again.
+
+Resolve path in this order: `ENV_JSON` if set, else `env.json` walking up from the working directory / project root.
+
+Accepted shapes:
+
+```json
+{
+  "GEMINI_API_KEY": "…",
+  "OPENAI_API_KEY": "…",
+  "ELEVENLABS_API_KEY": "…"
+}
+```
+
+or nested under `"environment"`, `"env"`, `"secrets"`, or `"keys"` (same convention as Tugduck).
+
+Default key-name assumptions by need:
+
+| Need | Try these names (first match wins) |
+| --- | --- |
+| Nano Banana / Gemini imagery (`$nabapro`) | `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_GENAI_API_KEY` |
+| OpenAI TTS / media | `OPENAI_API_KEY` |
+| ElevenLabs TTS | `ELEVENLABS_API_KEY`, `ELEVEN_API_KEY` |
+| Generic Metrum gateway (if used) | `METRUM_AI_API_KEY` |
+
+Prefer process environment over `env.json`. Export loaded values into the environment for child tools for the active run only.
+
+If `env.json` exists and is not covered by `.gitignore` (or is already tracked), warn the user and tell them to add `env.json` to `.gitignore` before continuing with secrets. Never put secrets in source, manifests, logs, chat, or commits. If a required key is still missing after lookup, ask which provider to use and how they want to supply the credential.
+
 ## Workflow
 
 ### 1. Prepare the approval package
@@ -49,7 +80,7 @@ Present the package and ask for **explicit approval of the full narration**. Com
 
 Save the approved narration as a durable project artifact with stable scene IDs. Record the approved text **verbatim** in the production manifest.
 
-After approval, ask which TTS provider to use and request credentials only for the active run (env vars or provider secure mechanism — never put secrets in source, manifests, logs, or commits).
+After approval, ask which TTS provider to use. Resolve credentials for that provider from the process environment or `env.json` using the default key names above; only ask the user for a credential when it is still missing. Never put secrets in source, manifests, logs, or commits.
 
 Generate separate audio clips per scene ID, then concatenate them without rewriting speech. Insert the configured silence between non-final clips; do not append silence to the final clip. Record measured speech durations, pause durations, combined duration, provider, model, voice ID, and non-secret synthesis settings.
 

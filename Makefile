@@ -1,4 +1,6 @@
-.PHONY: dist
+.PHONY: all dist
+
+all: dist
 
 dist:
 	@command -v zip >/dev/null 2>&1 || { echo "zip is required to build plugin archives" >&2; exit 127; }

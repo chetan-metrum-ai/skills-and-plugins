@@ -51,6 +51,8 @@ ROLE_INSTRUCTIONS = {
     "character": "Use the following reference image to preserve character identity and consistency.",
     "style": "Use the following reference image only as a style reference.",
 }
+# Reasonable default names for Gemini credentials in env.json / environment.
+GEMINI_API_KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY")
 
 
 def parse_json(value: str, label: str):
@@ -138,6 +140,111 @@ def split_csv(value: str | None) -> list[str]:
     if not value:
         return []
     return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def find_env_json(start: Path | None = None) -> Path | None:
+    """Locate env.json: $ENV_JSON, then walk up from start/cwd."""
+    override = os.environ.get("ENV_JSON")
+    if override:
+        path = Path(override).expanduser()
+        if path.is_file():
+            return path.resolve()
+        raise SystemExit(f"ENV_JSON is set but not a file: {path}")
+
+    current = (start or Path.cwd()).resolve()
+    for directory in [current, *current.parents]:
+        candidate = directory / "env.json"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def flatten_env_mapping(data: object) -> dict[str, str]:
+    """Accept flat env.json or nested shapes like {\"environment\": {...}}."""
+    if not isinstance(data, dict):
+        raise SystemExit("env.json must be a JSON object")
+
+    values: dict[str, str] = {}
+
+    def take(mapping: object) -> None:
+        if not isinstance(mapping, dict):
+            return
+        for key, value in mapping.items():
+            if isinstance(value, str) and value.strip() and value.strip() != "set-this-locally":
+                values[str(key)] = value
+
+    take(data)
+    for nested_key in ("environment", "env", "secrets", "keys"):
+        take(data.get(nested_key))
+    return values
+
+
+def load_env_json_values(env_path: Path | None = None) -> tuple[dict[str, str], Path | None]:
+    path = env_path or find_env_json()
+    if path is None:
+        return {}, None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"Invalid JSON in {path}: {exc}") from exc
+    return flatten_env_mapping(data), path
+
+
+def warn_if_env_json_not_gitignored(env_path: Path) -> None:
+    """Warn when env.json looks secret-bearing but is not covered by .gitignore."""
+    try:
+        result = subprocess.run(
+            ["git", "check-ignore", "-q", "--", str(env_path)],
+            cwd=env_path.parent,
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return
+
+    # 0 = ignored, 1 = not ignored, 128 = not a git repo / git error
+    if result.returncode == 0:
+        return
+    if result.returncode == 128:
+        return
+
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", "--", str(env_path)],
+        cwd=env_path.parent,
+        capture_output=True,
+        check=False,
+    )
+    if tracked.returncode == 0:
+        print(
+            f"warning: {env_path} is tracked by git and may contain secrets; "
+            "remove it from the index and add env.json to .gitignore",
+            file=sys.stderr,
+        )
+        return
+
+    print(
+        f"warning: {env_path} is not covered by .gitignore; "
+        "add `env.json` to .gitignore so API keys are not committed",
+        file=sys.stderr,
+    )
+
+
+def resolve_api_key(names: tuple[str, ...] = GEMINI_API_KEY_NAMES) -> str | None:
+    """Resolve an API key from the process environment, then env.json."""
+    for name in names:
+        value = os.environ.get(name)
+        if value and value.strip():
+            return value.strip()
+
+    values, env_path = load_env_json_values()
+    if env_path is not None:
+        warn_if_env_json_not_gitignored(env_path)
+        for name in names:
+            value = values.get(name)
+            if value:
+                os.environ.setdefault(name, value)
+                return value
+    return None
 
 
 def collect_key(value, key: str) -> list:
@@ -532,9 +639,12 @@ def main() -> int:
         print(json.dumps(body, indent=2, sort_keys=True))
         return 0
 
-    api_key = os.environ.get("GEMINI_API_KEY")
+    api_key = resolve_api_key()
     if not api_key:
-        raise SystemExit("Set GEMINI_API_KEY before calling the Gemini API")
+        raise SystemExit(
+            "Set GEMINI_API_KEY (or GOOGLE_API_KEY) in the environment, or put it in "
+            "env.json at the project root (flat key or under \"environment\")"
+        )
 
     response = request_interaction(body, api_key, args.api_version)
     saved = save_outputs(response, Path(args.output_dir), args.basename)

@@ -9,7 +9,16 @@ Use `gemini-3-pro-image` (Nano Banana Pro) as the default model. This skill bund
 
 ## Credential handling
 
-Use only the `GEMINI_API_KEY` supplied by the user invoking this plugin in their Claude environment. Before a non-dry-run request, confirm that this variable is available; if it is not, ask the user to provide it to their environment and do not make the API call. Never embed, persist, log, or request the key in chat or in generated files.
+Resolve `GEMINI_API_KEY` in this order before any non-dry-run API call:
+
+1. Process environment: `GEMINI_API_KEY`, then fallbacks `GOOGLE_API_KEY` / `GOOGLE_GENAI_API_KEY`.
+2. Project `env.json` (path override via `ENV_JSON`, else walk up from the working directory):
+   - flat keys such as `"GEMINI_API_KEY": "..."`, or
+   - nested under `"environment"`, `"env"`, `"secrets"`, or `"keys"` (same shape as Tugduck).
+
+The CLI (`scripts/nabapro.py`) loads these automatically. If you resolve credentials yourself, never print them.
+
+If `env.json` exists and is not covered by `.gitignore` (or is tracked), warn the user and ask them to add `env.json` to `.gitignore` before continuing with secrets. Never embed, persist, log, or request the key in chat or in generated files. If no key is available after the lookup, ask the user to set one and do not make the API call.
 
 ## Brand
 
@@ -35,7 +44,7 @@ When the user requests a different brand or no brand, respect their choice. Pass
 3. **Draft the prompt** — Highly specific: subject, scene, camera/design language, materials, lighting, exact text (in quotes), constraints, negative instructions. For Metrum branding, reference the brand guide; for custom work, describe the aesthetic explicitly. The model needs explicit visual direction even with a style reference.
 4. **Run with `--dry-run` first** — Inspect request JSON before any paid API call.
 5. **Run with `nabapro.py`** — Use `--previous-interaction-id` for follow-ups. Save all returned images, thought/citation/search artifacts. Return file paths and the interaction ID.
-6. **Never print** the `GEMINI_API_KEY`.
+6. **Never print** API keys (`GEMINI_API_KEY` or values loaded from `env.json`).
 
 ## Quick Start
 
