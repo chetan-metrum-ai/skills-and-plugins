@@ -1,6 +1,6 @@
 # Gemini Image API Reference
 
-Current source: <https://ai.google.dev/gemini-api/docs/image-generation> and <https://ai.google.dev/api/interactions-api>. Re-check before changing model limits or request fields. Checked **July 19, 2026**.
+Current source: <https://ai.google.dev/gemini-api/docs/image-generation> and <https://ai.google.dev/api/interactions-api>. (both now redirect to aistudio.google.com). Re-check before changing model limits or request fields. Model list, sizes and response shape checked **December 17, 2026**; pricing, token limits and per-type reference limits were last checked July 19, 2026.
 
 ## Preferred API
 
@@ -27,12 +27,14 @@ Core request fields:
 
 ## Models
 
+- Nano Banana 3: `gemini-nano-banana-3`. Newest model; Google's docs say "Use Nano Banana 3 for new projects". Adds 8K output (no 512). Preset `nb3`. Some features are available only on this model through `v1beta`.
+- Nano Banana 2.1: `gemini-nano-banana-2.1`. Preset `nb2.1`; no 512 output.
 - Nano Banana Pro / Gemini 3 Pro Image: `gemini-3-pro-image`. Premium model for complex visual tasks, professional asset production, advanced localization, brand consistency, precision creative control, 4K output, Google Search grounding, and complex multi-turn editing. GA release date: **May 28, 2026**. Knowledge cutoff: **January 2025**. Input token limit: 65,536. Output token limit: 32,768. Pricing: ~$0.134/image (1K/2K), ~$0.24/image (4K); Batch API cuts cost ~50%.
 - Nano Banana 2 / Gemini 3.1 Flash Image: `gemini-3.1-flash-image`. Faster generalist image model. 2K: ~$0.101/image; 4K: ~$0.15/image.
 - Nano Banana 2 Lite / Gemini 3.1 Flash Lite Image: `gemini-3.1-flash-lite-image`. Fastest and cheapest Gemini image model; ~$0.034/image at 1K only. Not optimized for multiple references or sequential editing.
 - Nano Banana / Gemini 2.5 Flash Image: `gemini-2.5-flash-image`. Legacy Nano Banana series model. ~$0.039/image.
 
-Nabapro defaults to `gemini-3-pro-image` intentionally. Use model presets only when a lower-cost or Flash-specific capability is desired.
+Nabapro defaults to `gemini-3-pro-image` intentionally. Use model presets for Nano Banana 3, lower cost, or Flash-specific capabilities. Per-type reference limits for Nano Banana 3 and 2.1 are not published per model, so the CLI enforces only the size list for them.
 
 All generated images include a SynthID watermark.
 
@@ -90,10 +92,12 @@ Supported image output fields:
 - `type`: always `image`.
 - `mime_type`: `image/jpeg`.
 - `aspect_ratio`: `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, `1:8`, `8:1`, `1:4`, `4:1`.
-- `image_size`: `512`, `1K`, `2K`, `4K`. Use uppercase `K`; lowercase values can be rejected. Nano Banana Pro supports up to 4K.
+- `image_size`: `512`, `1K`, `2K`, `4K`, `8K`. Use uppercase `K`; lowercase values can be rejected. Nano Banana Pro supports up to 4K; Nano Banana 3 adds 8K.
 
 Current size limits:
 
+- `gemini-nano-banana-3`: `1K`, `2K`, `4K`, `8K`
+- `gemini-nano-banana-2.1`: `1K`, `2K`, `4K`
 - `gemini-3-pro-image`: `1K`, `2K`, `4K`
 - `gemini-3.1-flash-image`: `512`, `1K`, `2K`, `4K`
 - `gemini-3.1-flash-lite-image`: `1K`
@@ -107,7 +111,7 @@ Text+image interleaved output:
 ]
 ```
 
-Do not rely only on SDK convenience properties such as `output_image` for interleaved output. Iterate through returned `steps[].content[]` and save every image block.
+Do not rely only on SDK convenience properties such as `output_image` (not a REST field) for interleaved output. Iterate through returned `steps[].content[]` (final output is in steps of type `model_output`) and save every image block.
 
 ## Google Search Grounding
 

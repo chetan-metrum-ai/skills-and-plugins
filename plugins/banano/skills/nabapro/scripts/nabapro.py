@@ -1,4 +1,5 @@
 #!/usr/bin/env -S uv run python
+# Copyright (c) 2026 Metrum AI. Licensed under the Apache License 2.0.
 """Call Gemini Interactions API for Nano Banana image generation/editing."""
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -32,12 +34,16 @@ METRUM_STYLE_PROMPT = (
 )
 MODEL_PRESETS = {
     "pro": "gemini-3-pro-image",
+    "nb3": "gemini-nano-banana-3",
+    "nb2.1": "gemini-nano-banana-2.1",
     "flash": "gemini-3.1-flash-image",
     "lite": "gemini-3.1-flash-lite-image",
     "legacy": "gemini-2.5-flash-image",
 }
 IMAGE_SIZES_BY_MODEL = {
     "gemini-3-pro-image": {"1K", "2K", "4K"},
+    "gemini-nano-banana-3": {"1K", "2K", "4K", "8K"},
+    "gemini-nano-banana-2.1": {"1K", "2K", "4K"},
     "gemini-3.1-flash-image": {"512", "1K", "2K", "4K"},
     "gemini-3.1-flash-lite-image": {"1K"},
 }
@@ -53,6 +59,9 @@ ROLE_INSTRUCTIONS = {
 }
 # Reasonable default names for Gemini credentials in env.json / environment.
 GEMINI_API_KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY")
+RETRY_HTTP_CODES = {429, 500, 502, 503, 504}
+RETRY_ATTEMPTS = 3
+NO_BRAND_VALUES = {"none", "off", "false", "0"}
 
 
 def parse_json(value: str, label: str):
@@ -278,9 +287,8 @@ def validate_args(args: argparse.Namespace, image_json_blocks: list[dict]) -> No
             raise SystemExit("Use uppercase image sizes such as 1K, 2K, or 4K")
 
     brand_style_images = resolve_brand_style_images(args)
-    brand_object_images = resolve_brand_object_images(args)
     role_counts = {
-        "object": len(args.object_image) + len(brand_object_images),
+        "object": len(args.object_image),
         "character": len(args.character_image),
         "style": len(args.style_image) + len(brand_style_images),
     }
@@ -311,18 +319,23 @@ def validate_args(args: argparse.Namespace, image_json_blocks: list[dict]) -> No
 def resolve_brand_style_images(args: argparse.Namespace) -> list[str]:
     """Return style-reference paths implied by --brand.
 
-    - brand=metrum (default): inject the bundled Metrum white logo unless the
-      caller already passed --style-image or --no-brand-style.
+    - brand=metrum (default): add the bundled Metrum logo as a style reference
+      unless the caller passed --style-image or --no-brand-style.
     - brand=none: no automatic brand reference.
-    - brand=<path>: inject that path as a style reference.
+    - brand=<path>: add that image as a style reference.
+
+    The logo is never sent as an object reference by default: the model would
+    redraw it inside the image. Overlay the real logo after generation, or pass
+    it explicitly with --object-image when an in-image logo is wanted.
     """
-    if getattr(args, "no_brand_style", False):
+    if args.no_brand_style:
         return []
-    brand = (getattr(args, "brand", None) or "metrum").strip()
-    if brand.lower() in {"none", "off", "false", "0"}:
+    brand = (args.brand or "metrum").strip()
+    if brand.lower() in NO_BRAND_VALUES:
         return []
+    if REFERENCE_LIMITS.get(effective_model(args), {}).get("style", 1) == 0:
+        return []  # model takes no style references; the brand prompt still applies
     if brand.lower() == "metrum":
-        # Only auto-inject when the caller did not already supply style refs.
         if args.style_image:
             return []
         if DEFAULT_BRAND_ASSET.exists():
@@ -339,44 +352,12 @@ def resolve_brand_style_images(args: argparse.Namespace) -> list[str]:
     return [str(brand_path)]
 
 
-def resolve_brand_object_images(args: argparse.Namespace) -> list[str]:
-    """Return object-reference paths implied by --brand.
-
-    - brand=metrum (default): inject the bundled Metrum white logo as a
-      high-fidelity object reference unless the caller already passed
-      --object-image or --no-brand-style.
-    - brand=none: no automatic brand reference.
-    - brand=<path>: inject that path as an object reference.
-    """
-    if getattr(args, "no_brand_style", False):
-        return []
-    brand = (getattr(args, "brand", None) or "metrum").strip()
-    if brand.lower() in {"none", "off", "false", "0"}:
-        return []
-    if brand.lower() == "metrum":
-        # Only auto-inject when the caller did not already supply object refs.
-        if args.object_image:
-            return []
-        if DEFAULT_BRAND_ASSET.exists():
-            return [str(DEFAULT_BRAND_ASSET)]
-        print(
-            f"warning: default brand asset not found at {DEFAULT_BRAND_ASSET}; "
-            "pass --brand /path/to/logo.png or --object-image PATH",
-            file=sys.stderr,
-        )
-        return []
-    brand_path = Path(brand).expanduser()
-    if not brand_path.exists():
-        raise SystemExit(f"Brand asset not found: {brand_path}")
-    return [str(brand_path)]
-
-
 def resolve_brand_style_prompt(args: argparse.Namespace) -> str:
     """Return the Metrum style prompt to prepend when --brand=metrum."""
-    if getattr(args, "no_brand_style", False):
+    if args.no_brand_style:
         return ""
-    brand = (getattr(args, "brand", None) or "metrum").strip()
-    if brand.lower() in {"none", "off", "false", "0"}:
+    brand = (args.brand or "metrum").strip()
+    if brand.lower() in NO_BRAND_VALUES:
         return ""
     if brand.lower() == "metrum":
         return METRUM_STYLE_PROMPT
@@ -409,8 +390,7 @@ def build_request(args: argparse.Namespace) -> dict:
         inputs.extend(video_json_blocks)
         inputs.append({"type": "text", "text": prompt})
         inputs.extend(image_block(path) for path in args.image)
-        brand_object_images = resolve_brand_object_images(args)
-        inputs.extend(role_image_blocks("object", brand_object_images + list(args.object_image)))
+        inputs.extend(role_image_blocks("object", args.object_image))
         inputs.extend(role_image_blocks("character", args.character_image))
         brand_style_images = resolve_brand_style_images(args)
         inputs.extend(role_image_blocks("style", brand_style_images + list(args.style_image)))
@@ -483,32 +463,47 @@ def build_request(args: argparse.Namespace) -> dict:
 def request_interaction(body: dict, api_key: str, api_version: str) -> dict:
     url = f"{API_BASE}/{api_version}/interactions"
     data = json.dumps(body).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=data,
-        method="POST",
-        headers={
-            "x-goog-api-key": api_key,
-            "Content-Type": "application/json",
-            "User-Agent": "codex-nabapro-skill/1.0",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=300) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        if "Audio input modality is not enabled for this model" in detail:
-            detail += (
-                "\n\nVideo input note: gemini-3.1-flash-image accepts video frames for "
-                "video-to-image, but videos with audio tracks can be rejected by the "
-                "Gemini API. For local videos, retry with --strip-video-audio. Public "
-                "YouTube URLs may fail when the API attempts to process audio; use a "
-                "local silent/no-audio video or Files API video URI instead."
-            )
-        raise SystemExit(f"Gemini API HTTP {exc.code}: {detail}") from exc
-    except urllib.error.URLError as exc:
-        raise SystemExit(f"Gemini API request failed: {exc}") from exc
+    headers = {
+        "x-goog-api-key": api_key,
+        "Content-Type": "application/json",
+        "User-Agent": "nabapro-skill/0.2",
+    }
+    for attempt in range(1, RETRY_ATTEMPTS + 1):
+        request = urllib.request.Request(url, data=data, method="POST", headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            if exc.code in RETRY_HTTP_CODES and attempt < RETRY_ATTEMPTS:
+                delay = 5 * 2 ** (attempt - 1)
+                print(f"Gemini API HTTP {exc.code}; retrying in {delay}s", file=sys.stderr)
+                time.sleep(delay)
+                continue
+            if "Audio input modality is not enabled for this model" in detail:
+                detail += (
+                    "\n\nVideo input note: gemini-3.1-flash-image accepts video frames for "
+                    "video-to-image, but videos with audio tracks can be rejected by the "
+                    "Gemini API. For local videos, retry with --strip-video-audio. Public "
+                    "YouTube URLs may fail when the API attempts to process audio; use a "
+                    "local silent/no-audio video or Files API video URI instead."
+                )
+            raise SystemExit(f"Gemini API HTTP {exc.code}: {detail}") from exc
+        except urllib.error.URLError as exc:
+            raise SystemExit(f"Gemini API request failed: {exc}") from exc
+    raise AssertionError("unreachable")
+
+
+def redact_media(value):
+    """Return a copy of a request with base64 payloads shortened for display."""
+    if isinstance(value, dict):
+        return {
+            key: (f"<{len(item)} base64 chars>" if key == "data" and isinstance(item, str) else redact_media(item))
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [redact_media(item) for item in value]
+    return value
 
 
 def content_blocks(response: dict):
@@ -521,7 +516,7 @@ def content_blocks(response: dict):
             yield value
 
 
-def save_outputs(response: dict, output_dir: Path, basename: str) -> list[Path]:
+def save_outputs(response: dict, output_dir: Path, basename: str) -> tuple[list[Path], int]:
     output_dir.mkdir(parents=True, exist_ok=True)
     saved: list[Path] = []
     image_count = 0
@@ -588,7 +583,7 @@ def save_outputs(response: dict, output_dir: Path, basename: str) -> list[Path]:
     metadata_path = output_dir / f"{basename}-interaction.json"
     metadata_path.write_text(json.dumps(response, indent=2, sort_keys=True), encoding="utf-8")
     saved.append(metadata_path)
-    return saved
+    return saved, image_count
 
 
 def main() -> int:
@@ -598,14 +593,14 @@ def main() -> int:
     parser.add_argument("--prompt", help="Text prompt.")
     parser.add_argument("--prompt-file", help="Read prompt from a UTF-8 text file.")
     parser.add_argument("--model", default=DEFAULT_MODEL, help=f"Model ID. Default: {DEFAULT_MODEL}")
-    parser.add_argument("--model-preset", choices=sorted(MODEL_PRESETS), help="Model preset: pro, flash, lite, or legacy.")
+    parser.add_argument("--model-preset", choices=sorted(MODEL_PRESETS), help="Model preset: pro (default model), nb3, nb2.1, flash, lite, or legacy.")
     parser.add_argument("--image", action="append", default=[], help="Local reference/edit image. Repeatable.")
     parser.add_argument("--object-image", action="append", default=[], help="Object fidelity reference image. Repeatable.")
     parser.add_argument("--character-image", action="append", default=[], help="Character consistency reference image. Repeatable.")
     parser.add_argument("--style-image", action="append", default=[], help="Style reference image. Repeatable.")
     parser.add_argument("--image-json", action="append", default=[], help="Exact JSON image content block. Repeatable.")
-    parser.add_argument("--brand", default="metrum", help="Brand preset. 'metrum' injects the bundled Metrum logo as a style reference. 'none' disables. Pass a path to use a custom logo. Default: metrum.")
-    parser.add_argument("--no-brand-style", action="store_true", help="Skip injecting the default brand style reference even when --brand is set.")
+    parser.add_argument("--brand", default="metrum", help="Brand preset. 'metrum' adds the Metrum style prompt and the bundled logo as a style reference. 'none' disables. A path uses that image as a style reference. Default: metrum.")
+    parser.add_argument("--no-brand-style", action="store_true", help="Skip all brand injection (style prompt and style reference) even when --brand is set.")
     parser.add_argument("--video", action="append", default=[], help="Local video reference. Repeatable; use Files API for large videos.")
     parser.add_argument("--strip-video-audio", action="store_true", help="Use ffmpeg to remove audio from local --video inputs before upload.")
     parser.add_argument("--video-uri", action="append", default=[], help="Public video URI such as a YouTube URL. Repeatable.")
@@ -614,7 +609,7 @@ def main() -> int:
     parser.add_argument("--previous-interaction-id", help="Continue a previous interaction.")
     parser.add_argument("--system-instruction", help="Optional system instruction.")
     parser.add_argument("--aspect-ratio", help="Image aspect ratio, e.g. 1:1, 16:9, 4:5, 21:9.")
-    parser.add_argument("--image-size", help="Image size: 512, 1K, 2K, or 4K.")
+    parser.add_argument("--image-size", help="Image size: 512, 1K, 2K, 4K, or 8K (model dependent).")
     parser.add_argument("--mime-type", default="image/jpeg", help="Output MIME type. Default: image/jpeg.")
     parser.add_argument("--response-format-json", help="Exact response_format JSON object or array.")
     parser.add_argument("--response-modalities", help="Comma-separated response modalities, e.g. text,image.")
@@ -631,12 +626,12 @@ def main() -> int:
     parser.add_argument("--api-version", default="v1beta", help="API version path. Default: v1beta.")
     parser.add_argument("--output-dir", default="nabapro-output", help="Directory for saved outputs.")
     parser.add_argument("--basename", default="nabapro", help="Output filename prefix.")
-    parser.add_argument("--dry-run", action="store_true", help="Print request JSON without calling the API.")
+    parser.add_argument("--dry-run", action="store_true", help="Print request JSON (base64 media elided) without calling the API.")
     args = parser.parse_args()
 
     body = build_request(args)
     if args.dry_run:
-        print(json.dumps(body, indent=2, sort_keys=True))
+        print(json.dumps(redact_media(body), indent=2, sort_keys=True))
         return 0
 
     api_key = resolve_api_key()
@@ -647,12 +642,15 @@ def main() -> int:
         )
 
     response = request_interaction(body, api_key, args.api_version)
-    saved = save_outputs(response, Path(args.output_dir), args.basename)
+    saved, image_count = save_outputs(response, Path(args.output_dir), args.basename)
 
     print(f"interaction_id={response.get('id', '')}")
     print(f"status={response.get('status', '')}")
     for path in saved:
         print(path)
+    if image_count == 0:
+        print("error: the response contained no image; see the saved interaction JSON", file=sys.stderr)
+        return 1
     return 0
 
 
