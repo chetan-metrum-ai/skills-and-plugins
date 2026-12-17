@@ -17,18 +17,6 @@
       "category": "Productivity"
     },
     {
-      "name": "narrated-video-production",
-      "source": {
-        "source": "local",
-        "path": "./plugins/narrated-video-production"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Productivity"
-    },
-    {
       "name": "nvidia-setup",
       "source": {
         "source": "local",

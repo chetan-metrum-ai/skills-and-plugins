@@ -52,16 +52,21 @@ make all
 Archives are written to `dist/<plugin-name>.zip`. Each archive contains the
 complete plugin directory, including both Codex and Claude Code manifests.
 
-Banano and narrated-video-production resolve missing API keys from project
-`env.json` (see `env.json.example`). Keep real `env.json` files out of Git;
+Banano resolves a missing `GEMINI_API_KEY` from project `env.json` (see
+`env.json.example`). Keep real `env.json` files out of Git;
 this repository already gitignores them.
 
 ## Plugins
 
 - `banano` — Generate and edit Nano Banana Pro images with Gemini.
-- `narrated-video-production` — Produce approval-gated narrated demos, tutorials, and launch videos with exact MathJax equation rendering.
 - `nvidia-setup` — Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu.
 - `tugduck` — Launch PM2-managed agile subagents. On first use in a project, it creates `<that-project>/.tugduck/config.json` for WSH, PM2, agent, and API-key settings; `TUGDUCK_CONFIG` can override this location.
+
+## Retired plugins
+
+- `narrated-video-production` — use HeyGen's open-source
+  [HyperFrames](https://github.com/heygen-com/hyperframes) skills
+  (`npx skills add heygen-com/hyperframes`).
 
 ## Repository layout
 

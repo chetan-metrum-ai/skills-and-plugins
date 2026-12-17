@@ -26,23 +26,6 @@
       ]
     },
     {
-      "name": "narrated-video-production",
-      "source": "./plugins/narrated-video-production",
-      "description": "Produce approval-gated narrated product demos, tutorials, and launch videos with exact MathJax equation rendering.",
-      "version": "0.2.0",
-      "author": {
-        "name": "chetan-metrum-ai"
-      },
-      "category": "productivity",
-      "tags": [
-        "video",
-        "narration",
-        "storyboard",
-        "mathjax",
-        "equations"
-      ]
-    },
-    {
       "name": "nvidia-setup",
       "source": "./plugins/nvidia-setup",
       "description": "Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu.",
