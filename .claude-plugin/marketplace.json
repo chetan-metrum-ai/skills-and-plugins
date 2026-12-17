@@ -13,7 +13,7 @@
       "name": "banano",
       "source": "./plugins/banano",
       "description": "Generate and edit Nano Banana Pro images with the user's Gemini API key.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": {
         "name": "chetan-metrum-ai"
       },
@@ -29,7 +29,7 @@
       "name": "nvidia-setup",
       "source": "./plugins/nvidia-setup",
       "description": "Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": {
         "name": "chetan-metrum-ai"
       },

@@ -21,29 +21,33 @@ cd /path/to/nvidia-setup/steps
 
 | Step | Script | Action |
 | --- | --- | --- |
-| 0 | `00-preflight.sh` | Verify Linux, not WSL, apt, GPU present |
-| 1 | `01-detect-gpu.sh` | Collect GPU model, driver, CUDA, packages, NVSwitch topology |
+| 0 | `00-preflight.sh` | Verify Ubuntu (not WSL), tools, GPU present; warn on Secure Boot |
+| 1 | `01-detect-gpu.sh` | Read-only: GPU model, driver, CUDA, packages, NVSwitch (prints `NVSWITCH_PRESENT`) |
 | 2 | (research) | Reconfirm current driver/CUDA guidance against official NVIDIA docs |
 | 3 | (confirm) | State `TARGET_*` values and reasoning before any install |
-| 4 | `04-remove-old.sh` | Purge old NVIDIA/CUDA packages when switching branches or cleaning a broken stack |
-| 5 | `05-install-driver.sh` | Install selected driver branch + CUDA toolkit; **reboot required** |
+| 4 | `04-remove-old.sh` | Purge installed NVIDIA/CUDA packages when switching branches or cleaning a broken stack; reboot after |
+| 5 | `05-install-driver.sh` | Kernel headers, CUDA repo, branch pin, driver, CUDA toolkit; **reboot required** |
 | 6 | `06-nvswitch.sh` | Fabric Manager / NVLSM only when topology shows NVSwitch |
 | 7 | `07-docker.sh` | Install Container Toolkit from NVIDIA's own repo and configure Docker |
-| 8 | `08-validate.sh` | Host `nvidia-smi`, `nvcc`, services, Docker runtime, container smoke test |
+| 8 | `08-validate.sh` | Host `nvidia-smi`, `nvcc`, services, container smoke test; exits non-zero on failure |
 
 ## Defaults (confirm before install)
 
 ```bash
-TARGET_DRIVER=595          # production branch; use 610 only when CUDA 13.3 toolkit-corresponding driver is required
-TARGET_CUDA_PKG=13-3
-USE_OPEN_MODULES=true      # false for Maxwell/Pascal/Volta
-NVSWITCH_PRESENT=false
-NEEDS_NVLSM=false
-CUDA_TEST_IMAGE="nvidia/cuda:13.3.0-base-ubuntu24.04"
+TARGET_DRIVER=620          # latest branch (CUDA 13.5). CUDA 13.x needs >= 580. Maxwell/Pascal/Volta: 580
+TARGET_CUDA_PKG=13-5
+USE_OPEN_MODULES=true      # Turing and newer. false = proprietary, only on branches <= 610
+NVSWITCH_PRESENT=false     # from Step 1 output
+NEEDS_NVLSM=false          # only when the platform docs require NVLSM
+NVIDIA_CONTAINER_TOOLKIT_VERSION=""   # empty = latest; e.g. 1.20.3-1 to pin
+CUDA_TEST_IMAGE="nvidia/cuda:13.5.1-base-ubuntu24.04"
 PYTORCH_IMAGE=""
 ```
 
-- Branches `590+` use `nvidia-driver-pinning-<branch>` + unversioned `nvidia-open` / `cuda-drivers`. Do not use old package names like `nvidia-open-595`.
+- Branches `580+` use `nvidia-driver-pinning-<branch>` + unversioned `nvidia-open` / `cuda-drivers` / `nvidia-fabricmanager`. Do not use branch-suffixed names like `nvidia-open-595`. Older branches keep suffixed names (`nvidia-open-570`).
+- From R615, the NVIDIA repo ships only open kernel modules (`cuda-drivers` and `nvidia-dkms` depend on the open packages).
+- Pass the `TARGET_*` values as environment variables to the step scripts (e.g. `TARGET_DRIVER=580 ./05-install-driver.sh`); the scripts call `sudo` themselves.
+- With Secure Boot on, Step 5 prints the `mokutil --import` command; enrolling the key needs console access at the next reboot.
 - Do not treat the snapshot in this skill as fixed truth — reconfirm against official docs for the detected GPU family and intended CUDA version.
 
 ## Reference

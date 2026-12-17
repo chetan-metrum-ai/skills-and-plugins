@@ -1,6 +1,6 @@
 {
   "name": "nvidia-setup",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu.",
   "author": {
     "name": "chetan-metrum-ai",
