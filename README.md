@@ -26,20 +26,6 @@ Codex plugins are declared in `.agents/plugins/marketplace.json` and include a
 Claude Code plugins are declared in `.claude-plugin/marketplace.json` and
 include a `.claude-plugin/plugin.json` manifest.
 
-### Tugduck in a project
-
-Install Tugduck from this marketplace in Codex CLI or Claude Code as above. For
-OpenCode, copy or link `plugins/tugduck/skills/launch-wsh-subagent` into the
-project at `.opencode/skills/launch-wsh-subagent`; OpenCode automatically
-discovers project skills in that directory.
-
-Configure the WSH connection and any child-agent environment values in
-`<project-root>/.tugduck/config.json` (or set `TUGDUCK_CONFIG`). Start from
-Tugduck's plugin-level `config.example.json`, keep real tokens/API keys out of Git,
-and configure PM2 to supervise the WSH daemon and each WSH client subagent.
-Tugduck derives the plain `http://` health endpoint from the configured WSH
-listen address and port; no separate URL is needed.
-
 ## Distribution archives
 
 Create a ZIP for every plugin:
@@ -60,13 +46,14 @@ this repository already gitignores them.
 
 - `banano` — Generate and edit Nano Banana Pro images with Gemini.
 - `nvidia-setup` — Install or repair NVIDIA drivers, CUDA, Fabric Manager, and Docker GPU support on Ubuntu.
-- `tugduck` — Launch PM2-managed agile subagents. On first use in a project, it creates `<that-project>/.tugduck/config.json` for WSH, PM2, agent, and API-key settings; `TUGDUCK_CONFIG` can override this location.
 
 ## Retired plugins
 
 - `narrated-video-production` — use HeyGen's open-source
   [HyperFrames](https://github.com/heygen-com/hyperframes) skills
   (`npx skills add heygen-com/hyperframes`).
+- `tugduck` — Deepgram WSH + PM2 subagent launcher; use a terminal multiplexer
+  or a dedicated agent orchestrator instead.
 
 ## Repository layout
 
@@ -87,3 +74,7 @@ Codex manifest with the plugin validator in your Codex installation, for example
 ```bash
 python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py plugins/<plugin-name>
 ```
+
+---
+
+Copyright © 2026 Metrum AI.

@@ -14,7 +14,7 @@ Resolve `GEMINI_API_KEY` in this order before any non-dry-run API call:
 1. Process environment: `GEMINI_API_KEY`, then fallbacks `GOOGLE_API_KEY` / `GOOGLE_GENAI_API_KEY`.
 2. Project `env.json` (path override via `ENV_JSON`, else walk up from the working directory):
    - flat keys such as `"GEMINI_API_KEY": "..."`, or
-   - nested under `"environment"`, `"env"`, `"secrets"`, or `"keys"` (same shape as Tugduck).
+   - nested under `"environment"`, `"env"`, `"secrets"`, or `"keys"`.
 
 The CLI (`scripts/nabapro.py`) loads these automatically. If you resolve credentials yourself, never print them.
 

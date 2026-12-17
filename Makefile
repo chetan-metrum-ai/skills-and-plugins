@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Metrum AI.
 .PHONY: all dist
 
 all: dist
