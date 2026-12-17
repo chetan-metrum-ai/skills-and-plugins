@@ -77,4 +77,4 @@ python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py plugin
 
 ---
 
-Copyright © 2026 Metrum AI.
+Copyright © 2026 Metrum AI. Licensed under the [Apache License 2.0](LICENSE).
